@@ -32,7 +32,7 @@
 
 ## Шрифт
 
-Предпочтительный шрифт интерфейса — Noto Sans, но также предусмотрен запасной вариант DejaVu Sans. В Kubuntu Noto Sans можно установить командой:
+Предпочтительный шрифт интерфейса — [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans), но также предусмотрен запасной вариант [DejaVu Sans](https://dejavu-fonts.github.io/). В Kubuntu Noto Sans можно установить командой:
 
 ```bash
 sudo apt install fonts-noto-core
