@@ -39,4 +39,4 @@ sudo apt install fonts-noto-core
 ```
 
 ## Лицензия
-**GNU GPL v3.0 or later** (`GPL-3.0-or-later`).
+**GNU GPL v3.0 or later**.
