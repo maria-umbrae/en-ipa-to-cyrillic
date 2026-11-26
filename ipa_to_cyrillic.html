@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Транслитератор английской IPA-транскрипции в расширенную кириллицу с редактируемой таблицей соответствий.">
+  <title>English IPA → Кириллица</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+      line-height: 1.5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: clamp(16px, 4vw, 40px);
+      background: Canvas;
+      color: CanvasText;
+    }
+    main { max-width: 1180px; margin: 0 auto; }
+    header { margin-bottom: 22px; }
+    h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.03em; }
+    header p { margin: 0; color: GrayText; }
+    .panes {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+    .pane {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .pane-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 32px;
+    }
+    label { font-weight: 650; }
+    .hint { color: GrayText; font-size: .85rem; }
+    textarea {
+      width: 100%;
+      min-height: min(52vh, 500px);
+      resize: vertical;
+      padding: 16px;
+      border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+      border-radius: 12px;
+      background: color-mix(in srgb, Canvas 94%, CanvasText 6%);
+      color: CanvasText;
+      font-family: inherit;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      tab-size: 2;
+    }
+    textarea:focus-visible, input:focus-visible, button:focus-visible, summary:focus-visible {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+    #output { background: color-mix(in srgb, Canvas 97%, Highlight 3%); }
+    .toolbar, .rule-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 15px;
+    }
+    button {
+      border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+      border-radius: 9px;
+      padding: 9px 14px;
+      background: ButtonFace;
+      color: ButtonText;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.primary {
+      background: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    details {
+      margin-top: 28px;
+      border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: color-mix(in srgb, Canvas 97%, CanvasText 3%);
+    }
+    summary { cursor: pointer; font-weight: 700; }
+    .editor-intro { margin: 10px 0 14px; color: GrayText; font-size: .9rem; }
+    .add-rule {
+      display: grid;
+      grid-template-columns: minmax(110px, 1fr) minmax(110px, 1fr) auto;
+      gap: 9px;
+      align-items: end;
+      margin: 12px 0;
+    }
+    .field { display: grid; gap: 5px; }
+    .field label { font-size: .85rem; }
+    input {
+      min-width: 0;
+      width: 100%;
+      border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: Canvas;
+      color: CanvasText;
+      font-family: inherit;
+      font-size: 1rem;
+    }
+    .rules-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 390px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid color-mix(in srgb, CanvasText 15%, transparent); }
+    th { color: GrayText; font-size: .82rem; font-weight: 650; }
+    td:last-child, th:last-child { width: 1%; white-space: nowrap; }
+    .rule-input { max-width: 100%; }
+    .delete-rule { padding: 6px 9px; }
+    .message { min-height: 1.4em; margin: 8px 0 0; color: GrayText; font-size: .86rem; }
+    .message.error { color: #c33; }
+    .storage-note { color: GrayText; font-size: .82rem; margin: 8px 0 0; }
+    @media (max-width: 760px) {
+      .panes { grid-template-columns: 1fr; }
+      textarea { min-height: 240px; }
+    }
+    @media (max-width: 520px) {
+      .add-rule { grid-template-columns: 1fr 1fr; }
+      .add-rule button { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>English IPA → Кириллица</h1>
+      <p>Введите английскую IPA-транскрипцию слева — результат появится справа автоматически.</p>
+    </header>
+
+    <section class="panes" aria-label="Поля транслитерации">
+      <div class="pane">
+        <div class="pane-heading">
+          <label for="source">Международный фонетический алфавит</label>
+          <span class="hint">Поле ввода</span>
+        </div>
+        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Например: hɛləʊ. ˈɡʊd ˈmɔːnɪŋ."></textarea>
+      </div>
+
+      <div class="pane">
+        <div class="pane-heading">
+          <label for="output">Кириллица</label>
+          <span class="hint" id="status" aria-live="polite">Результат</span>
+        </div>
+        <textarea id="output" readonly aria-label="Результат транслитерации" placeholder="Здесь появится результат…"></textarea>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <button class="primary" id="copy" type="button" disabled>Копировать результат</button>
+      <button id="clear" type="button">Очистить текст</button>
+    </div>
+
+    <details id="rules-panel">
+      <summary>Пользовательская таблица соответствий</summary>
+      <p class="editor-intro">Можно редактировать исходные правила, удалять их и добавлять собственные. Изменения сохраняются в локальном хранилище этого браузера и применяются сразу. В поле IPA вводите фонему без квадратных скобок.</p>
+
+      <form class="add-rule" id="add-rule-form">
+        <div class="field">
+          <label for="new-ipa">Фонема IPA</label>
+          <input id="new-ipa" name="ipa" type="text" placeholder="например, ɾ" autocomplete="off" spellcheck="false" required>
+        </div>
+        <div class="field">
+          <label for="new-cyr">Кириллица</label>
+          <input id="new-cyr" name="cyr" type="text" placeholder="например, р" autocomplete="off" spellcheck="false" required>
+        </div>
+        <button class="primary" type="submit">Добавить правило</button>
+      </form>
+
+      <div class="rules-wrap">
+        <table aria-label="Редактируемые правила транслитерации">
+          <thead><tr><th scope="col">IPA</th><th scope="col">Кириллица</th><th scope="col">Действие</th></tr></thead>
+          <tbody id="rules-body"></tbody>
+        </table>
+      </div>
+      <p class="message" id="rules-message" role="status" aria-live="polite"></p>
+      <div class="rule-toolbar">
+        <button id="reset-rules" type="button">Восстановить исходную таблицу</button>
+      </div>
+      <p class="storage-note">Правила хранятся только в текущем браузере на этом устройстве. Для переноса на другое устройство потребуется повторно ввести их вручную.</p>
+    </details>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'ipa-to-cyrillic-rules-v2';
+
+      const defaultRules = [
+        ['m', 'м'], ['n', 'н'], ['ŋ', 'ң'], ['p', 'п'], ['tʃ', 'ч'], ['t', 'т'],
+        ['k', 'к'], ['b', 'б'], ['dʒ', 'ӂ'], ['d', 'д'], ['ɡ', 'г'], ['f', 'ф'],
+        ['θ', 'ҫ'], ['s', 'с'], ['ʃ', 'ш'], ['x', 'х'], ['v', 'в'], ['ð', 'ҙ'],
+        ['z', 'з'], ['ʒ', 'ж'], ['h', 'һ'], ['l', 'л'], ['ɹ', 'р̆'], ['r', 'р'],
+        ['j', 'й'], ['w', 'ў'], ['ɪ', 'і'], ['ʊ', 'ұ'], ['e', 'е'], ['ɛ', 'э'],
+        ['ə', 'ә'], ['ɒ', 'о̆'], ['æ', 'ӓ'], ['ʌ', 'ӕ'], ['ɔ', 'ѡ'], ['o', 'о'],
+        ['ɑ', 'а'], ['u', 'у'], ['iː', 'ӣ'], ['uː', 'ӯ'], ['ɑː', 'а̄'],
+        ['ɔː', 'ѡ̄'], ['ɜː', 'ә̄'], ['ɚ', 'әр'], ['ɝ', 'ә̄р'], ['i', 'и']
+      ].map(([ipa, cyr]) => ({ ipa, cyr }));
+
+      function canonicaliseIPA(value) {
+        return value.normalize('NFC')
+          .replace(/[͜͡]/gu, '')
+          .replace(/ʧ/gu, 'tʃ')
+          .replace(/ʤ/gu, 'dʒ')
+          .replace(/g/gu, 'ɡ');
+      }
+
+      function canonicaliseRuleSymbol(value) {
+        let symbol = value.trim();
+        if (symbol.startsWith('[') && symbol.endsWith(']')) {
+          symbol = symbol.slice(1, -1).trim();
+        }
+        return canonicaliseIPA(symbol);
+      }
+
+      function validateRules(candidate) {
+        if (!Array.isArray(candidate) || candidate.length === 0) {
+          return 'Таблица не должна быть пустой.';
+        }
+        const seen = new Set();
+        for (const rule of candidate) {
+          if (!rule || typeof rule.ipa !== 'string' || typeof rule.cyr !== 'string') {
+            return 'Некорректная запись в таблице.';
+          }
+          const ipa = canonicaliseRuleSymbol(rule.ipa);
+          if (!ipa) return 'Поле IPA не может быть пустым.';
+          if (!rule.cyr.trim()) return `Для «${rule.ipa}» не задан кириллический эквивалент.`;
+          if (/[\s\[\]]/u.test(ipa)) return `Правило «${rule.ipa}» должно содержать одну фонему без пробелов и скобок.`;
+          if (seen.has(ipa)) return `Правило «${rule.ipa}» дублирует уже существующую фонему (с учётом вариантов записи).`;
+          seen.add(ipa);
+        }
+        return '';
+      }
+
+      function loadRules() {
+        try {
+          const stored = localStorage.getItem(STORAGE_KEY);
+          if (!stored) return defaultRules.map(rule => ({ ...rule }));
+          const parsed = JSON.parse(stored);
+          return validateRules(parsed) ? defaultRules.map(rule => ({ ...rule })) : parsed;
+        } catch (error) {
+          return defaultRules.map(rule => ({ ...rule }));
+        }
+      }
+
+      let rules = loadRules();
+
+      function applySentenceCase(text) {
+        let capitaliseNext = true;
+        let result = '';
+        for (const character of text) {
+          if (/\p{Script=Cyrillic}/u.test(character)) {
+            result += capitaliseNext ? character.toLocaleUpperCase('ru-RU') : character.toLocaleLowerCase('ru-RU');
+            capitaliseNext = false;
+          } else {
+            result += character;
+            if (character === '.' || character === '!' || character === '?' || character === '…') {
+              capitaliseNext = true;
+            }
+          }
+        }
+        return result;
+      }
+
+      function buildEntries() {
+        const entries = [];
+        for (const rule of rules) {
+          const symbol = canonicaliseRuleSymbol(rule.ipa);
+          const replacement = rule.cyr;
+          entries.push([symbol, replacement]);
+          entries.push([`[${symbol}]`, replacement]);
+        }
+        return entries.sort((a, b) => b[0].length - a[0].length);
+      }
+
+      function ipaToCyrillic(input) {
+        const normalised = canonicaliseIPA(input.replace(/[ˈˌᵊ]/gu, ''));
+        const entries = buildEntries();
+        let converted = '';
+        let index = 0;
+
+        while (index < normalised.length) {
+          let matched = false;
+          for (const [symbol, replacement] of entries) {
+            if (normalised.startsWith(symbol, index)) {
+              converted += replacement;
+              index += symbol.length;
+              matched = true;
+              break;
+            }
+          }
+          if (!matched) {
+            const codePoint = normalised.codePointAt(index);
+            const character = String.fromCodePoint(codePoint);
+            converted += character;
+            index += character.length;
+          }
+        }
+        return applySentenceCase(converted);
+      }
+
+      window.ipaToCyrillic = ipaToCyrillic;
+
+      const source = document.getElementById('source');
+      const output = document.getElementById('output');
+      const copyButton = document.getElementById('copy');
+      const clearButton = document.getElementById('clear');
+      const status = document.getElementById('status');
+      const rulesBody = document.getElementById('rules-body');
+      const rulesMessage = document.getElementById('rules-message');
+      const addRuleForm = document.getElementById('add-rule-form');
+
+      function update() {
+        output.value = ipaToCyrillic(source.value);
+        copyButton.disabled = output.value.length === 0;
+        status.textContent = output.value.length ? 'Готово' : 'Результат';
+      }
+
+      function saveRules(candidate) {
+        const error = validateRules(candidate);
+        if (error) {
+          rulesMessage.textContent = error;
+          rulesMessage.classList.add('error');
+          return false;
+        }
+        rules = candidate.map(rule => ({ ipa: rule.ipa.trim(), cyr: rule.cyr }));
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(rules));
+          rulesMessage.textContent = 'Изменения сохранены в этом браузере.';
+        } catch (error) {
+          rulesMessage.textContent = 'Правила применены до закрытия страницы, но браузер не разрешил сохранить их локально.';
+        }
+        rulesMessage.classList.remove('error');
+        update();
+        return true;
+      }
+
+      function readRulesFromTable() {
+        const candidate = [];
+        for (const row of rulesBody.querySelectorAll('tr')) {
+          candidate.push({
+            ipa: row.querySelector('.rule-ipa').value,
+            cyr: row.querySelector('.rule-cyr').value
+          });
+        }
+        return candidate;
+      }
+
+      function renderRules() {
+        rulesBody.replaceChildren();
+        for (const rule of rules) {
+          const row = document.createElement('tr');
+          const ipaCell = document.createElement('td');
+          const cyrCell = document.createElement('td');
+          const actionCell = document.createElement('td');
+          const ipaInput = document.createElement('input');
+          const cyrInput = document.createElement('input');
+          const deleteButton = document.createElement('button');
+
+          ipaInput.type = 'text';
+          ipaInput.className = 'rule-input rule-ipa';
+          ipaInput.value = rule.ipa;
+          ipaInput.setAttribute('aria-label', `Фонема IPA ${rule.ipa}`);
+          ipaInput.spellcheck = false;
+          cyrInput.type = 'text';
+          cyrInput.className = 'rule-input rule-cyr';
+          cyrInput.value = rule.cyr;
+          cyrInput.setAttribute('aria-label', `Кириллическое соответствие для ${rule.ipa}`);
+          cyrInput.spellcheck = false;
+          deleteButton.type = 'button';
+          deleteButton.className = 'delete-rule';
+          deleteButton.textContent = 'Удалить';
+          deleteButton.setAttribute('aria-label', `Удалить правило ${rule.ipa}`);
+
+          ipaInput.addEventListener('input', () => saveRules(readRulesFromTable()));
+          cyrInput.addEventListener('input', () => saveRules(readRulesFromTable()));
+          deleteButton.addEventListener('click', () => {
+            const candidate = readRulesFromTable();
+            const rowIndex = Array.from(rulesBody.children).indexOf(row);
+            candidate.splice(rowIndex, 1);
+            const error = validateRules(candidate);
+            if (error) {
+              rulesMessage.textContent = error;
+              rulesMessage.classList.add('error');
+              return;
+            }
+            saveRules(candidate);
+            renderRules();
+          });
+
+          ipaCell.append(ipaInput);
+          cyrCell.append(cyrInput);
+          actionCell.append(deleteButton);
+          row.append(ipaCell, cyrCell, actionCell);
+          rulesBody.append(row);
+        }
+      }
+
+      addRuleForm.addEventListener('submit', event => {
+        event.preventDefault();
+        const ipaInput = document.getElementById('new-ipa');
+        const cyrInput = document.getElementById('new-cyr');
+        const candidate = [...rules, { ipa: ipaInput.value, cyr: cyrInput.value }];
+        if (saveRules(candidate)) {
+          renderRules();
+          addRuleForm.reset();
+          ipaInput.focus();
+        }
+      });
+
+      document.getElementById('reset-rules').addEventListener('click', () => {
+        if (!window.confirm('Восстановить исходную таблицу? Все пользовательские изменения будут заменены.')) return;
+        const defaults = defaultRules.map(rule => ({ ...rule }));
+        saveRules(defaults);
+        renderRules();
+      });
+
+      source.addEventListener('input', update);
+      clearButton.addEventListener('click', () => {
+        source.value = '';
+        update();
+        source.focus();
+      });
+      copyButton.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(output.value);
+          status.textContent = 'Скопировано';
+        } catch (error) {
+          output.focus();
+          output.select();
+          status.textContent = 'Выделено для копирования';
+        }
+      });
+
+      renderRules();
+      update();
+    })();
+  </script>
+</body>
+</html>
